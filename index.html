@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ระบบทำใบเสนอราคา / ใบเสร็จรับเงิน</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f3f0;--surface:#fff;--ink:#2b2420;--muted:#7a6d65;--line:#e3d9d2;--accent:#cd5f36;--accent-soft:#f6dcd2;--on-accent:#fff;
@@ -120,10 +122,11 @@ function itemForm(it,i){return `<div class="item"><div class="head"><span>รา
  <label>รายการ (ขึ้นบรรทัดใหม่ได้)<input value="${esc(it.desc)}" placeholder="เช่น ต้นทาง จตุจักร / ปลายทาง วังน้อย" oninput="S.items[${i}].desc=this.value;paper()"></label>
  <div class="row2">${it.kind==='lump'?'':`<label>จำนวน (${it.unit})<input type="number" min="0" value="${it.qty}" oninput="S.items[${i}].qty=this.value;paper()"></label>`}
  <label>${it.kind==='lump'?'ราคา (บาท)':'ราคาต่อหน่วย (บาท)'}<input type="number" min="0" value="${it.price}" oninput="S.items[${i}].price=this.value;paper()"></label></div></div>`}
+function profile(){try{return JSON.parse(localStorage.getItem('doc-profile')||'{}')}catch(e){return{}}}
 function render(){
- const q=mode==='quotation';
- $('#root').innerHTML=`<div class="app"><div class="panel"><div class="top"><button class="btn" onclick="mode=null;home()">← กลับ</button><h2>${q?'ใบเสนอราคา':'ใบเสร็จรับเงิน'}</h2><button class="btn p" onclick="window.print()">พิมพ์ / PDF</button></div>
- <fieldset><legend>ผู้ออกเอกสาร</legend>${field('ชื่อผู้ออก','issuer')}${field('ที่อยู่','address')}${field('โทร','phone','tel')}</fieldset>
+ const q=mode==='quotation';const p=profile();for(const k of ['issuer','address','phone'])if(!S[k]&&p[k])S[k]=p[k];
+ $('#root').innerHTML=`<div class="app"><div class="panel"><div class="top"><button class="btn" onclick="mode=null;home()">← กลับ</button><h2>${q?'ใบเสนอราคา':'ใบเสร็จรับเงิน'}</h2><button class="btn p" id="pdfbtn" onclick="makePDF()">บันทึกเป็น PDF</button></div>
+ <fieldset><legend>ผู้ออกเอกสาร (ระบบจำไว้ให้ ไม่ต้องกรอกซ้ำ)</legend>${field('ชื่อผู้ออก','issuer')}${field('ที่อยู่','address')}${field('โทร','phone','tel')}</fieldset>
  <fieldset><legend>ลูกค้า</legend><div class="scan"><label class="btn">📷 ถ่ายรูปข้อมูลลูกค้า<input type="file" accept="image/*" capture="environment" onchange="scan(this.files[0]);this.value=''"></label><span id="scanst"></span></div>${field('นามลูกค้า','customer')}${field('สาขา','cbranch')}${field('ที่อยู่','caddress')}${field('เลขประจำตัวผู้เสียภาษี','taxid')}</fieldset>
  <fieldset><legend>เอกสาร</legend><div class="row2">${field('วันที่','date')}${field('ชื่องาน','job')}</div></fieldset>
  <fieldset><legend>รายการ</legend>${S.items.map(itemForm).join('')}<button class="btn" style="margin-top:10px" onclick="S.items.push({car:'',desc:'',qty:1,unit:'คัน',kind:'car',price:0});render()">+ เพิ่มรายการ</button>
@@ -190,6 +193,23 @@ async function scan(file){
   render();$('#scanst').textContent=n?'กรอกให้แล้ว กรุณาตรวจและแก้ให้ถูกต้อง':'อ่านไม่เจอข้อมูล ลองถ่ายใหม่ให้ชัดและตรง';
  }catch(e){if(st())st().textContent='อ่านรูปไม่สำเร็จ ลองถ่ายใหม่'}
  finally{if(w)w.terminate()}
+}
+async function makePDF(){
+ const b=$('#pdfbtn');b.disabled=true;b.textContent='กำลังสร้าง PDF...';
+ try{
+  if(!window.html2canvas||!window.jspdf)throw new Error('lib');
+  await document.fonts.ready;
+  const cv=await html2canvas($('#paper'),{scale:2,backgroundColor:'#ffffff',windowWidth:900});
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  let w=210,h=cv.height*w/cv.width;if(h>297){w=w*297/h;h=297}
+  pdf.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',(210-w)/2,0,w,h);
+  const blob=pdf.output('blob'),name=(mode==='quotation'?'ใบเสนอราคา':'ใบเสร็จรับเงิน')+(S.customer?'-'+S.customer.slice(0,30).trim():'')+'.pdf';
+  const f=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+   try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')throw e}
+  }else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}
+ }catch(e){alert('สร้าง PDF ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')}
+ const c=$('#pdfbtn');if(c){c.disabled=false;c.textContent='บันทึกเป็น PDF'}
 }
 home();
 </script>
