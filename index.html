@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ระบบทำใบเสนอราคา / ใบเสร็จรับเงิน</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3f0;--surface:#fff;--ink:#2b2420;--muted:#7a6d65;--line:#e3d9d2;--accent:#cd5f36;--accent-soft:#f6dcd2;--on-accent:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1816;--surface:#27211e;--ink:#f1e9e4;--muted:#a89a91;--line:#40362f;--accent:#e07a52;--accent-soft:#4a2e24;--on-accent:#1c1816;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1816;--surface:#27211e;--ink:#f1e9e4;--muted:#a89a91;--line:#40362f;--accent:#e07a52;--accent-soft:#4a2e24;--on-accent:#1c1816;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Prompt','Noto Sans Thai',Tahoma,sans-serif;font-size:17px;line-height:1.5}
+input,select{font-size:16px}
+.doc{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:10px}
+.doc small{color:var(--muted)}.acts{display:flex;gap:8px;flex-wrap:wrap}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.home{max-width:760px;margin:0 auto;padding:64px 20px}
+.home h1{font-size:30px;margin:0 0 6px;font-weight:600}
+.home p{color:var(--muted);margin:0 0 32px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.choice{text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:28px 24px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:170px;transition:border-color .15s,transform .15s}
+.choice:hover{border-color:var(--accent);transform:translateY(-2px)}
+.choice b{font-size:22px;font-weight:600;color:var(--accent)}
+.choice small{color:var(--muted);font-size:14px}
+.choice .en{font-size:13px;color:var(--muted)}
+.app{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;padding:16px;max-width:1300px;margin:0 auto;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.top h2{margin:0;font-size:18px;font-weight:600;flex:1;color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:10px 16px;cursor:pointer}
+.btn.p{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.sm{padding:3px 10px;font-size:13px}
+fieldset{border:0;border-top:1px solid var(--line);margin:12px 0 0;padding:10px 0 0}
+legend{font-weight:600;padding-right:8px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:10px;background:var(--bg)}
+.item .head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink);font-size:14px}
+.chk input{width:auto}
+.stage{overflow-x:auto;padding-bottom:12px}
+.scan{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.scan input{display:none}
+.scan label.btn{margin:0;color:var(--ink);cursor:pointer;display:inline-block}
+#scanst{font-size:13px;color:var(--muted)}
+.paper{width:794px;min-height:1123px;background:#fff;color:#cd5f36;margin:0 auto;position:relative;padding:40px 40px 110px;font-size:13px;line-height:1.45;box-shadow:0 2px 14px rgba(0,0,0,.15)}
+.paper h1{text-align:center;color:#cd5f36;font-size:30px;margin:0 0 28px;font-weight:600}
+.paper .box{border-top:1px solid #cd5f36;padding:12px 4px}
+.paper .meta{display:grid;grid-template-columns:1fr 200px;border-top:1px solid #cd5f36;border-bottom:1px solid #cd5f36}
+.paper .meta>div{padding:12px 4px}
+.paper .meta .r{border-left:1px solid #cd5f36;padding:0}
+.paper .meta .r div{padding:12px 20px;min-height:46px}
+.paper .meta .r div+div{border-top:1px solid #cd5f36}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th{background:#cd5f36;color:#fff;padding:12px 6px;font-weight:600}
+td{border-left:1px solid #cd5f36;border-right:1px solid #cd5f36;padding:2px 8px;vertical-align:top}
+tr.fill td{height:380px}
+tbody{border-bottom:1px solid #cd5f36}
+.c{text-align:center}.rt{text-align:right}
+.sum{display:flex;justify-content:flex-end;margin-top:0}
+.sum table{width:200px;margin:0}
+.sum td{border:0;border-bottom:0;font-weight:600;padding:2px 8px}
+.words{display:grid;grid-template-columns:1fr 280px;width:60%;margin-left:auto;border-top:1px solid #cd5f36;border-bottom:1px solid #cd5f36;margin-top:6px}
+.words b{padding:10px;text-align:right}
+.words span{background:#f6dcd2;padding:10px;text-align:center}
+.sign{width:250px;margin:50px 40px 0 auto;text-align:center;font-weight:600}
+.sign i{display:block;border-bottom:1px dotted #cd5f36;height:26px}
+.band{position:absolute;left:0;right:0;bottom:0;height:90px;background:#cd5f36}
+@media (max-width:900px){.app{grid-template-columns:1fr}.choices{grid-template-columns:1fr}}
+@media print{
+@page{size:A4;margin:0}
+body{background:#fff}
+.home,.panel,.top{display:none!important}
+.app{display:block;padding:0;max-width:none}
+.stage{overflow:visible;padding:0}
+.paper{box-shadow:none;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+function thaiBaht(n){
+  const d=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'],u=['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+  const conv=s=>{let r='';const L=s.length;for(let i=0;i<L;i++){const x=+s[i],p=L-i-1;if(!x)continue;
+    if(p===1&&x===1)r+='';else if(p===1&&x===2)r+='ยี่';else if(p===0&&x===1&&L>1)r+='เอ็ด';else r+=d[x];r+=u[p];}return r};
+  const big=s=>s.length>6?big(s.slice(0,-6))+'ล้าน'+conv(s.slice(-6).replace(/^0+(?=.)/,'')===''?'0':s.slice(-6)).replace(/^ศูนย์$/,''):conv(s);
+  n=Math.round(n*100)/100;const[b,sa='']=n.toFixed(2).split('.');
+  let t=(+b===0?'ศูนย์':big(String(+b)))+'บาท';
+  t+= +sa===0?'ถ้วน':conv(String(+sa))+'สตางค์';return t;
+}
+const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
+const base={issuer:'',address:'',phone:'',customer:'',cbranch:'',caddress:'',taxid:'',date:today(),job:'',wht:true,
+ items:[{car:'',desc:'',qty:1,unit:'คัน',kind:'car',price:0}]};
+let S=JSON.parse(JSON.stringify(base)),mode=null;
+
+function amt(it){return it.kind==='lump'?+it.price||0:(+it.qty||0)*(+it.price||0)}
+function home(){
+ $('#root').innerHTML=`<main class="home"><h1>ระบบออกเอกสาร</h1><p>เลือกเอกสารที่ต้องการทำ แล้วกรอกข้อมูลได้เลย ดูตัวอย่างและบันทึกเป็น PDF ได้ทันที</p>
+ <div class="choices"><button class="choice" onclick="start('quotation')"><b>ใบเสนอราคา</b><span class="en">Quotation</span><small>เสนอราคาให้ลูกค้าก่อนเริ่มงาน</small></button>
+ <button class="choice" onclick="start('receipt')"><b>ใบเสร็จรับเงิน</b><span class="en">Receipt</span><small>ออกหลังรับเงิน พร้อมหักภาษี ณ ที่จ่าย 3%</small></button></div>${docsList()}</main>`;
+}
+function start(m){mode=m;S=clone(base);S.date=today();try{const k=localStorage.getItem('doc-profile');if(k){const p=JSON.parse(k);Object.assign(S,p)}}catch(e){}
+ render()}
+function save(){try{const{issuer,address,phone}=S;localStorage.setItem('doc-profile',JSON.stringify({issuer,address,phone}))}catch(e){}}
+function field(l,k,t='text'){return `<label>${l}<input type="${t}" value="${esc(S[k])}" oninput="S.${k}=this.value;paper();save()"></label>`}
+function itemForm(it,i){return `<div class="item"><div class="head"><span>รายการที่ ${i+1}</span><button class="btn sm" onclick="delItem(${i})">ลบ</button></div>
+ <div class="row2"><label>รถ<input value="${esc(it.car)}" placeholder="เช่น 6 ล้อ" oninput="S.items[${i}].car=this.value;paper()"></label>
+ <label>คิดราคาแบบ<select onchange="S.items[${i}].kind=this.value;S.items[${i}].unit={car:'คัน',person:'คน',lump:'เหมา'}[this.value];render()">
+ ${[['car','ต่อคัน'],['person','ต่อคน'],['lump','เหมา']].map(([v,l])=>`<option value="${v}"${it.kind===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ <label>รายการ (ขึ้นบรรทัดใหม่ได้)<input value="${esc(it.desc)}" placeholder="เช่น ต้นทาง จตุจักร / ปลายทาง วังน้อย" oninput="S.items[${i}].desc=this.value;paper()"></label>
+ <div class="row2">${it.kind==='lump'?'':`<label>จำนวน (${it.unit})<input type="number" min="0" value="${it.qty}" oninput="S.items[${i}].qty=this.value;paper()"></label>`}
+ <label>${it.kind==='lump'?'ราคา (บาท)':'ราคาต่อหน่วย (บาท)'}<input type="number" min="0" value="${it.price}" oninput="S.items[${i}].price=this.value;paper()"></label></div></div>`}
+function render(){
+ const q=mode==='quotation';
+ $('#root').innerHTML=`<div class="app"><div class="panel"><div class="top"><button class="btn" onclick="mode=null;home()">← กลับ</button><h2>${q?'ใบเสนอราคา':'ใบเสร็จรับเงิน'}</h2><button class="btn p" onclick="window.print()">พิมพ์ / PDF</button></div>
+ <fieldset><legend>ผู้ออกเอกสาร</legend>${field('ชื่อผู้ออก','issuer')}${field('ที่อยู่','address')}${field('โทร','phone','tel')}</fieldset>
+ <fieldset><legend>ลูกค้า</legend><div class="scan"><label class="btn">📷 ถ่ายรูปข้อมูลลูกค้า<input type="file" accept="image/*" capture="environment" onchange="scan(this.files[0]);this.value=''"></label><span id="scanst"></span></div>${field('นามลูกค้า','customer')}${field('สาขา','cbranch')}${field('ที่อยู่','caddress')}${field('เลขประจำตัวผู้เสียภาษี','taxid')}</fieldset>
+ <fieldset><legend>เอกสาร</legend><div class="row2">${field('วันที่','date')}${field('ชื่องาน','job')}</div></fieldset>
+ <fieldset><legend>รายการ</legend>${S.items.map(itemForm).join('')}<button class="btn" style="margin-top:10px" onclick="S.items.push({car:'',desc:'',qty:1,unit:'คัน',kind:'car',price:0});render()">+ เพิ่มรายการ</button>
+ ${q?'':`<label class="chk"><input type="checkbox" ${S.wht?'checked':''} onchange="S.wht=this.checked;paper()"> หักภาษี ณ ที่จ่าย 3%</label>`}</fieldset></div>
+ <div class="stage"><div class="paper" id="paper"></div></div></div>`;
+ paper();
+}
+function delItem(i){if(S.items.length>1){S.items.splice(i,1);render()}}
+function nl(s){return esc(s).replace(/\n|\s\/\s/g,'<br>')}
+function paper(){persist();
+ const q=mode==='quotation',total=S.items.reduce((a,b)=>a+amt(b),0),wht=q||!S.wht?0:Math.round(total*0.03*100)/100,net=total-wht;
+ const rows=S.items.map((it,i)=>`<tr><td class="c">${i+1}.</td><td class="c">${esc(it.car)}</td><td>${nl(it.desc)}</td>
+  <td class="c">${it.kind==='lump'?'เหมา':esc(it.qty)+' '+esc(it.unit)}</td><td class="c">${it.kind==='car'?fmt(it.price):''}</td><td class="c">${it.kind==='person'?fmt(it.price)+'.-':''}</td><td class="rt">${fmt(amt(it))}.-</td></tr>`).join('');
+ $('#paper').innerHTML=`<h1>${q?'ใบเสนอราคา (Quotation)':'ใบเสร็จรับเงิน (Receipt)'}</h1>
+ <div style="border-top:1px solid #cd5f36;padding:12px 4px;display:flex;justify-content:space-between;gap:20px"><div>ผู้ออกใบ: ${esc(S.issuer)}<br>ที่อยู่: ${esc(S.address)}</div><div style="white-space:nowrap">โทร: ${esc(S.phone)}</div></div>
+ <div class="meta"><div>นามลูกค้า: ${esc(S.customer)}${S.cbranch?' สาขา: '+esc(S.cbranch):''}<br>ที่อยู่: ${esc(S.caddress)}<br>เลขประจำตัวผู้เสียภาษี: ${esc(S.taxid)}</div>
+ <div class="r"><div>วันที่: ${esc(S.date)}</div><div>ชื่องาน: ${esc(S.job)}</div></div></div>
+ <table><thead><tr><th style="width:60px">ลำดับ</th><th style="width:70px">รถ</th><th>รายการ</th><th style="width:80px">จำนวน</th><th style="width:90px">ราคาต่อคัน</th><th style="width:90px">ราคาต่อคน</th><th style="width:100px">ราคาสุทธิ</th></tr></thead>
+ <tbody>${rows}<tr class="fill"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
+ <div class="sum"><table><tbody>${q?`<tr><td class="rt" style="width:110px">จำนวนเงินรวมทั้งสิ้น</td><td class="rt">${fmt(total)}.-</td></tr>`
+ :`<tr><td class="rt">รวมเป็นเงิน</td><td class="rt">${fmt(total)}.-</td></tr>${S.wht?`<tr><td class="rt">หักภาษี 3%</td><td class="rt">${fmt(wht)}.-</td></tr>`:''}<tr><td class="rt">จำนวนเงินรวมทั้งสิ้น</td><td class="rt">${fmt(net)}.-</td></tr>`}</tbody></table></div>
+ <div class="words"><b>จำนวนเงินรวมทั้งสิ้น</b><span>${thaiBaht(net)}</span></div>
+ <div class="sign">ขอแสดงความนับถือ<i style="margin-top:36px"></i><i></i><div style="font-weight:400;margin-top:6px">วันที่ ..................</div></div><div class="band"></div>`;
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function loadDocs(){try{return JSON.parse(localStorage.getItem('docs')||'[]')}catch(e){return[]}}
+function saveDocs(a){try{localStorage.setItem('docs',JSON.stringify(a))}catch(e){}}
+let pt;function persist(){clearTimeout(pt);pt=setTimeout(()=>{
+ if(!mode)return;const has=S.customer||S.desc||S.items.some(i=>i.desc||+i.price);if(!has)return;
+ if(!S.id)S.id=String(Date.now());const ds=loadDocs().filter(d=>d.id!==S.id);
+ ds.unshift({id:S.id,type:mode,data:clone(S)});saveDocs(ds.slice(0,100));},500)}
+function openDoc(id){const d=loadDocs().find(x=>x.id===id);if(d){S=clone(d.data);mode=d.type;render()}}
+function toReceipt(id){const d=loadDocs().find(x=>x.id===id);if(!d)return;S=clone(d.data);S.id=null;S.date=today();S.wht=true;mode='receipt';render()}
+function delDoc(id){if(confirm('ลบเอกสารนี้?')){saveDocs(loadDocs().filter(d=>d.id!==id));home()}}
+function docsList(){const ds=loadDocs();if(!ds.length)return '';
+ return `<h2 style="font-size:19px;margin:40px 0 10px">เอกสารที่บันทึกไว้</h2>`+ds.map(d=>{
+ const t=d.type==='quotation'?'ใบเสนอราคา':'ใบเสร็จรับเงิน',tot=d.data.items.reduce((a,b)=>a+amt(b),0);
+ return `<div class="doc"><div><b>${t}</b> ${esc(d.data.customer||'(ยังไม่ระบุลูกค้า)')}<br><small>${esc(d.data.date)} · ${fmt(tot)} บาท</small></div>
+ <div class="acts"><button class="btn p" onclick="openDoc('${d.id}')">เปิด</button>${d.type==='quotation'?`<button class="btn" onclick="toReceipt('${d.id}')">ทำใบเสร็จจากใบนี้</button>`:''}<button class="btn" onclick="delDoc('${d.id}')">ลบ</button></div></div>`}).join('')}
+function parseOCR(raw){
+ let t=raw.replace(/([\u0E00-\u0E7F])[ \t]+(?=[\u0E00-\u0E7F])/g,'$1');
+ t=t.replace(/(บริษัท|จำกัด|สาขา|ถนน|แขวง|เขต|ตำบล|อำเภอ|จังหวัด|เลขที่|หมู่ที่|ห้างหุ้นส่วน)(?=\S)/g,'$1 ');
+ const lines=t.split(/\n+/).map(s=>s.trim()).filter(Boolean),o={customer:'',cbranch:'',caddress:'',taxid:''};
+ const idm=raw.replace(/[\s-]/g,'').match(/\d{13}/);if(idm)o.taxid=idm[0];
+ const co=/บริษัท|ห้างหุ้นส่วน|หจก|บจก|บมจ/,nm=lines.find(l=>co.test(l));
+ if(nm)o.customer=nm.replace(/สาขา.*$/,'').replace(/^.*?(?=(บริษัท|ห้างหุ้นส่วน|หจก|บจก|บมจ))/,'').trim();
+ else{const p=lines.find(l=>/^(คุณ|นาย|นาง|นางสาว)/.test(l));if(p)o.customer=p}
+ const br=t.match(/สาขา\s*[:：]?\s*(สำนักงานใหญ่|\d{3,5}|[ก-๙]{2,20})/);if(br)o.cbranch=br[1];
+ const kw=/เลขที่|ถนน|แขวง|เขต|ตำบล|อำเภอ|จังหวัด|หมู่|ซอย|ต\.|อ\.|จ\./;
+ o.caddress=lines.filter(l=>kw.test(l)&&l!==nm&&!/โทร|เลขประจำตัว/.test(l)).map(l=>l.replace(/^(ที่อยู่|Address)\s*[:：]?\s*/,'')).join(' ');
+ return o}
+async function prep(file){const b=await createImageBitmap(file),k=Math.min(1,2000/Math.max(b.width,b.height));
+ const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+ const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(b,0,0,c.width,c.height);return c}
+async function scan(file){
+ const st=()=>$('#scanst');if(!file)return;let w;
+ try{
+  if(!window.Tesseract){st().textContent='โหลดตัวอ่านรูปไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';return}
+  st().textContent='กำลังเตรียม... (ครั้งแรกอาจนาน)';
+  const img=await prep(file);
+  w=await Tesseract.createWorker('tha+eng',1,{logger:m=>{if(m.status==='recognizing text'&&st())st().textContent='กำลังอ่านรูป '+Math.round(m.progress*100)+'%'}});
+  const r=await w.recognize(img);const o=parseOCR(r.data.text);let n=0;
+  for(const f of ['customer','cbranch','caddress','taxid']){if(o[f]){S[f]=o[f];n++}}
+  render();$('#scanst').textContent=n?'กรอกให้แล้ว กรุณาตรวจและแก้ให้ถูกต้อง':'อ่านไม่เจอข้อมูล ลองถ่ายใหม่ให้ชัดและตรง';
+ }catch(e){if(st())st().textContent='อ่านรูปไม่สำเร็จ ลองถ่ายใหม่'}
+ finally{if(w)w.terminate()}
+}
+home();
+</script>
+</body>
+</html>
