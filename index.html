@@ -17,6 +17,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Prompt','Noto Sans Thai',Tahoma,sans-serif;font-size:17px;line-height:1.5}
 input,select{font-size:16px}
+.help h2{font-size:21px;margin:30px 0 8px;color:var(--accent)}.help li{margin:0 0 14px;font-size:19px;line-height:1.6}.help ol,.help ul{padding-left:26px}
 .doc{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:10px}
 .doc small{color:var(--muted)}.acts{display:flex;gap:8px;flex-wrap:wrap}
 button,input,select{font:inherit;color:inherit}
@@ -66,8 +67,8 @@ tr.fill td{height:380px}
 tbody{border-bottom:1px solid #cd5f36}
 .c{text-align:center}.rt{text-align:right}
 .sum{display:flex;justify-content:flex-end;margin-top:0}
-.sum table{width:200px;margin:0}
-.sum td{border:0;border-bottom:0;font-weight:600;padding:2px 8px}
+.sum table{width:auto;margin:0}
+.sum td{border:0;border-bottom:0;font-weight:600;padding:2px 8px;white-space:nowrap}
 .words{display:grid;grid-template-columns:1fr 280px;width:60%;margin-left:auto;border-top:1px solid #cd5f36;border-bottom:1px solid #cd5f36;margin-top:6px}
 .words b{padding:10px;text-align:right}
 .words span{background:#f6dcd2;padding:10px;text-align:center}
@@ -101,22 +102,22 @@ function thaiBaht(n){
   t+= +sa===0?'ถ้วน':conv(String(+sa))+'สตางค์';return t;
 }
 const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
-const base={issuer:'',address:'',phone:'',customer:'',cbranch:'',caddress:'',taxid:'',date:today(),job:'',wht:true,
+const base={issuer:'',address:'',phone:'',customer:'',cbranch:'',caddress:'',taxid:'',date:today(),job:'',wht:true,whtRate:3,
  items:[{car:'',desc:'',qty:1,unit:'คัน',kind:'car',price:0}]};
 let S=JSON.parse(JSON.stringify(base)),mode=null;
 
 function amt(it){return it.kind==='lump'?+it.price||0:(+it.qty||0)*(+it.price||0)}
 function home(){
- $('#root').innerHTML=`<main class="home"><h1>ระบบออกเอกสาร</h1><p>เลือกเอกสารที่ต้องการทำ แล้วกรอกข้อมูลได้เลย ดูตัวอย่างและบันทึกเป็น PDF ได้ทันที</p>
+ $('#root').innerHTML=`<main class="home"><button class="btn" onclick="help()" style="float:right">❓ วิธีใช้</button><h1>ระบบออกเอกสาร</h1><p>เลือกเอกสารที่ต้องการทำ แล้วกรอกข้อมูลได้เลย ดูตัวอย่างและบันทึกเป็น PDF ได้ทันที</p>
  <div class="choices"><button class="choice" onclick="start('quotation')"><b>ใบเสนอราคา</b><span class="en">Quotation</span><small>เสนอราคาให้ลูกค้าก่อนเริ่มงาน</small></button>
- <button class="choice" onclick="start('receipt')"><b>ใบเสร็จรับเงิน</b><span class="en">Receipt</span><small>ออกหลังรับเงิน พร้อมหักภาษี ณ ที่จ่าย 3%</small></button></div>${docsList()}</main>`;
+ <button class="choice" onclick="start('receipt')"><b>ใบเสร็จรับเงิน</b><span class="en">Receipt</span><small>ออกหลังรับเงิน หักภาษี ณ ที่จ่ายได้</small></button></div>${docsList()}</main>`;
 }
 function start(m){mode=m;S=clone(base);S.date=today();try{const k=localStorage.getItem('doc-profile');if(k){const p=JSON.parse(k);Object.assign(S,p)}}catch(e){}
  render()}
 function save(){try{const{issuer,address,phone}=S;localStorage.setItem('doc-profile',JSON.stringify({issuer,address,phone}))}catch(e){}}
 function field(l,k,t='text'){return `<label>${l}<input type="${t}" value="${esc(S[k])}" oninput="S.${k}=this.value;paper();save()"></label>`}
 function itemForm(it,i){return `<div class="item"><div class="head"><span>รายการที่ ${i+1}</span><button class="btn sm" onclick="delItem(${i})">ลบ</button></div>
- <div class="row2"><label>รถ<input value="${esc(it.car)}" placeholder="เช่น 6 ล้อ" oninput="S.items[${i}].car=this.value;paper()"></label>
+ <div class="row2"><label>ประเภทงาน<input value="${esc(it.car)}" placeholder="เช่น 6 ล้อ, คนยกของ" oninput="S.items[${i}].car=this.value;paper()"></label>
  <label>คิดราคาแบบ<select onchange="S.items[${i}].kind=this.value;S.items[${i}].unit={car:'คัน',person:'คน',lump:'เหมา'}[this.value];render()">
  ${[['car','ต่อคัน'],['person','ต่อคน'],['lump','เหมา']].map(([v,l])=>`<option value="${v}"${it.kind===v?' selected':''}>${l}</option>`).join('')}</select></label></div>
  <label>รายการ (ขึ้นบรรทัดใหม่ได้)<input value="${esc(it.desc)}" placeholder="เช่น ต้นทาง จตุจักร / ปลายทาง วังน้อย" oninput="S.items[${i}].desc=this.value;paper()"></label>
@@ -130,24 +131,24 @@ function render(){
  <fieldset><legend>ลูกค้า</legend><div class="scan"><label class="btn">📷 ถ่ายรูปข้อมูลลูกค้า<input type="file" accept="image/*" capture="environment" onchange="scan(this.files[0]);this.value=''"></label><span id="scanst"></span></div>${field('นามลูกค้า','customer')}${field('สาขา','cbranch')}${field('ที่อยู่','caddress')}${field('เลขประจำตัวผู้เสียภาษี','taxid')}</fieldset>
  <fieldset><legend>เอกสาร</legend><div class="row2">${field('วันที่','date')}${field('ชื่องาน','job')}</div></fieldset>
  <fieldset><legend>รายการ</legend>${S.items.map(itemForm).join('')}<button class="btn" style="margin-top:10px" onclick="S.items.push({car:'',desc:'',qty:1,unit:'คัน',kind:'car',price:0});render()">+ เพิ่มรายการ</button>
- ${q?'':`<label class="chk"><input type="checkbox" ${S.wht?'checked':''} onchange="S.wht=this.checked;paper()"> หักภาษี ณ ที่จ่าย 3%</label>`}</fieldset></div>
+ ${q?'':`<label class="chk"><input type="checkbox" ${S.wht?'checked':''} onchange="S.wht=this.checked;paper()"> หักภาษี ณ ที่จ่าย <input type="number" min="0" max="100" step="0.01" style="width:90px" value="${S.whtRate??3}" oninput="S.whtRate=this.value;paper()"> %</label>`}</fieldset></div>
  <div class="stage"><div class="paper" id="paper"></div></div></div>`;
  paper();
 }
 function delItem(i){if(S.items.length>1){S.items.splice(i,1);render()}}
 function nl(s){return esc(s).replace(/\n|\s\/\s/g,'<br>')}
 function paper(){persist();
- const q=mode==='quotation',total=S.items.reduce((a,b)=>a+amt(b),0),wht=q||!S.wht?0:Math.round(total*0.03*100)/100,net=total-wht;
+ const q=mode==='quotation',total=S.items.reduce((a,b)=>a+amt(b),0),rate=+(S.whtRate??3)||0,wht=q||!S.wht?0:Math.round(total*rate)/100,net=total-wht;
  const rows=S.items.map((it,i)=>`<tr><td class="c">${i+1}.</td><td class="c">${esc(it.car)}</td><td>${nl(it.desc)}</td>
   <td class="c">${it.kind==='lump'?'เหมา':esc(it.qty)+' '+esc(it.unit)}</td><td class="c">${it.kind==='car'?fmt(it.price):''}</td><td class="c">${it.kind==='person'?fmt(it.price)+'.-':''}</td><td class="rt">${fmt(amt(it))}.-</td></tr>`).join('');
  $('#paper').innerHTML=`<h1>${q?'ใบเสนอราคา (Quotation)':'ใบเสร็จรับเงิน (Receipt)'}</h1>
  <div style="border-top:1px solid #cd5f36;padding:12px 4px;display:flex;justify-content:space-between;gap:20px"><div>ผู้ออกใบ: ${esc(S.issuer)}<br>ที่อยู่: ${esc(S.address)}</div><div style="white-space:nowrap">โทร: ${esc(S.phone)}</div></div>
  <div class="meta"><div>นามลูกค้า: ${esc(S.customer)}${S.cbranch?' สาขา: '+esc(S.cbranch):''}<br>ที่อยู่: ${esc(S.caddress)}<br>เลขประจำตัวผู้เสียภาษี: ${esc(S.taxid)}</div>
  <div class="r"><div>วันที่: ${esc(S.date)}</div><div>ชื่องาน: ${esc(S.job)}</div></div></div>
- <table><thead><tr><th style="width:60px">ลำดับ</th><th style="width:70px">รถ</th><th>รายการ</th><th style="width:80px">จำนวน</th><th style="width:90px">ราคาต่อคัน</th><th style="width:90px">ราคาต่อคน</th><th style="width:100px">ราคาสุทธิ</th></tr></thead>
+ <table><thead><tr><th style="width:60px">ลำดับ</th><th style="width:90px">ประเภทงาน</th><th>รายการ</th><th style="width:80px">จำนวน</th><th style="width:90px">ราคาต่อคัน</th><th style="width:90px">ราคาต่อคน</th><th style="width:100px">ราคาสุทธิ</th></tr></thead>
  <tbody>${rows}<tr class="fill"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
- <div class="sum"><table><tbody>${q?`<tr><td class="rt" style="width:110px">จำนวนเงินรวมทั้งสิ้น</td><td class="rt">${fmt(total)}.-</td></tr>`
- :`<tr><td class="rt">รวมเป็นเงิน</td><td class="rt">${fmt(total)}.-</td></tr>${S.wht?`<tr><td class="rt">หักภาษี 3%</td><td class="rt">${fmt(wht)}.-</td></tr>`:''}<tr><td class="rt">จำนวนเงินรวมทั้งสิ้น</td><td class="rt">${fmt(net)}.-</td></tr>`}</tbody></table></div>
+ <div class="sum"><table><tbody>${q?`<tr><td class="rt">จำนวนเงินรวมทั้งสิ้น</td><td class="rt">${fmt(total)}.-</td></tr>`
+ :`<tr><td class="rt">รวมเป็นเงิน</td><td class="rt">${fmt(total)}.-</td></tr>${S.wht?`<tr><td class="rt">หักภาษี ณ ที่จ่าย ${rate}%</td><td class="rt">${fmt(wht)}.-</td></tr>`:''}<tr><td class="rt">จำนวนเงินรวมทั้งสิ้น</td><td class="rt">${fmt(net)}.-</td></tr>`}</tbody></table></div>
  <div class="words"><b>จำนวนเงินรวมทั้งสิ้น</b><span>${thaiBaht(net)}</span></div>
  <div class="sign">ขอแสดงความนับถือ<i style="margin-top:36px"></i><i></i><div style="font-weight:400;margin-top:6px">วันที่ ..................</div></div><div class="band"></div>`;
 }
@@ -159,7 +160,7 @@ let pt;function persist(){clearTimeout(pt);pt=setTimeout(()=>{
  if(!S.id)S.id=String(Date.now());const ds=loadDocs().filter(d=>d.id!==S.id);
  ds.unshift({id:S.id,type:mode,data:clone(S)});saveDocs(ds.slice(0,100));},500)}
 function openDoc(id){const d=loadDocs().find(x=>x.id===id);if(d){S=clone(d.data);mode=d.type;render()}}
-function toReceipt(id){const d=loadDocs().find(x=>x.id===id);if(!d)return;S=clone(d.data);S.id=null;S.date=today();S.wht=true;mode='receipt';render()}
+function toReceipt(id){const d=loadDocs().find(x=>x.id===id);if(!d)return;S=clone(d.data);S.id=null;S.date=today();S.wht=true;S.whtRate=3;mode='receipt';render()}
 function delDoc(id){if(confirm('ลบเอกสารนี้?')){saveDocs(loadDocs().filter(d=>d.id!==id));home()}}
 function docsList(){const ds=loadDocs();if(!ds.length)return '';
  return `<h2 style="font-size:19px;margin:40px 0 10px">เอกสารที่บันทึกไว้</h2>`+ds.map(d=>{
@@ -194,6 +195,14 @@ async function scan(file){
  }catch(e){if(st())st().textContent='อ่านรูปไม่สำเร็จ ลองถ่ายใหม่'}
  finally{if(w)w.terminate()}
 }
+function help(){
+ const S1=(t,items)=>`<h2>${t}</h2><ol>${items.map(i=>`<li>${i}</li>`).join('')}</ol>`;
+ $('#root').innerHTML=`<main class="home help"><button class="btn" onclick="home()">← กลับหน้าแรก</button><h1 style="margin-top:20px">วิธีใช้งาน</h1>
+ <p>ทำตามทีละข้อ ไม่ต้องรีบ ระบบจะ<b>บันทึกให้เองทุกครั้งที่พิมพ์</b> ไม่ต้องกดบันทึก</p>
+ ${S1('ทำใบเสนอราคา',['หน้าแรก กดปุ่ม <b>"ใบเสนอราคา"</b>','กดปุ่ม <b>"📷 ถ่ายรูปข้อมูลลูกค้า"</b> แล้วถ่ายนามบัตรหรือเอกสารของลูกค้า รอสักครู่ ระบบจะกรอกให้ ถ้าไม่มีรูป พิมพ์เองได้','<b>ตรวจชื่อ ที่อยู่ เลขภาษี ว่าถูกไหม</b> ถ้าผิดแตะที่ช่องแล้วแก้ได้เลย','ตรงหัวข้อ "รายการ" เลือกว่าคิดราคาแบบ ต่อคัน ต่อคน หรือเหมา แล้วใส่ราคา ถ้ามีหลายรายการกด <b>"+ เพิ่มรายการ"</b>','เลื่อนนิ้วลงด้านล่างจะเห็นหน้าตาเอกสาร ตรวจดูอีกรอบ','กดปุ่ม <b>"บันทึกเป็น PDF"</b> แล้วเลือกส่งทาง LINE หรือกด "บันทึกลงไฟล์"'])}
+ ${S1('ทำใบเสร็จรับเงิน (หลังจากส่งใบเสนอราคาไปแล้ว)',['เปิดเว็บ หน้าแรกเลื่อนลงไปที่ <b>"เอกสารที่บันทึกไว้"</b>','หาใบของลูกค้าคนนั้น กดปุ่ม <b>"ทำใบเสร็จจากใบนี้"</b> ข้อมูลทั้งหมดมาให้ครบ ไม่ต้องกรอกใหม่','ตรวจราคาอีกครั้ง ถ้าไม่หักภาษี ให้เอาเครื่องหมายถูกหน้า "หักภาษี ณ ที่จ่าย" ออก หรือแก้เลข % ได้','กด <b>"บันทึกเป็น PDF"</b> แล้วส่งให้ลูกค้า'])}
+ <h2>ถ้าติดปัญหา</h2><ul><li>กรอกผิด: แตะที่ช่องแล้วแก้ได้เลย</li><li>รายการผิด: กดปุ่ม "ลบ" ในรายการนั้น</li><li>อยากลบเอกสารเก่า: หน้าแรกกดปุ่ม "ลบ" ข้างเอกสาร</li><li>รูปอ่านไม่ออก: ถ่ายใหม่ให้ตรง ไม่เอียง และอยู่ในที่สว่าง</li></ul></main>`;
+ scrollTo(0,0)}
 async function makePDF(){
  const b=$('#pdfbtn');b.disabled=true;b.textContent='กำลังสร้าง PDF...';
  try{
